@@ -42,6 +42,14 @@ setupTestScenario :compare sourceObjects, ({endpoint, testBucket}) ->
       assert.eq result.bytes.needToReplace, 8  # target size that would be replaced
       assert.eq result.bytes.needToReplaceWith, 4  # source size replacing with
 
+  test "compare with a prefix that is exactly one key compares that key" ->
+    compare merge baseOptions, prefix: :src/same.txt, toPrefix: :dst/same.txt
+
+    .then (result) ->
+      assert.eq result.counts.same, 1
+      assert.ok !result.counts.needToCopy
+      assert.ok !result.counts.needToDelete
+
   test "compare with toBucket missing throws" ->
     noToBucketOptions = {}
       bucket:   testBucket

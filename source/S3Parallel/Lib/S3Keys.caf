@@ -126,6 +126,18 @@ import &StandardImport
     if prefix.length < maxKeyLength
       prefix + lastKeyChar.repeat maxKeyLength - prefix.length
 
+  # S3's StartAfter is exclusive; listing after this key includes `key` itself.
+  # A last char outside supportedKeyChars has no known predecessor, so `key` is returned as-is.
+  getKeyBefore = (key) ->
+    charIndex = getKeyCharIndex peek key
+    head = key.slice 0, key.length - 1
+    switch
+    when key == '' || charIndex < 0 then key
+    when charIndex == 0 then head
+    else
+      lastKeyWithHead = head + supportedKeyChars[charIndex - 1]
+      getLastKeyWithPrefix(lastKeyWithHead) ? lastKeyWithHead
+
   debugKey = (key, shouldPad = true) ->
     if key?
       tail = 0
