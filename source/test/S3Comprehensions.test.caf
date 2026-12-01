@@ -92,6 +92,40 @@ describe
           result.items
           10
 
+  prefix: ->
+    prefixMockFs = mockS3
+      :docs/
+      :docs/readme.md
+      :foo/bar/a.jpg
+      :foo/bar/file.jpf~zz
+      :foo/bar/file.jpg
+      :foo/bar/file.jpg.bak
+      :foo/bar/z.jpg
+
+    listKeys = (options) ->
+      S3P.list merge options,
+        quiet: true
+        limit: 2
+        s3: prefixMockFs
+
+    test "prefix that is exactly one key lists that key" ->
+      listKeys prefix: :foo/bar/file.jpg
+      .then (keys) -> assert.eq keys, [] :foo/bar/file.jpg :foo/bar/file.jpg.bak
+
+    test "prefix includes its folder-marker object" ->
+      listKeys prefix: :docs/
+      .then (keys) -> assert.eq keys, [] :docs/ :docs/readme.md
+
+    test "prefix that is not a key is unchanged" ->
+      listKeys prefix: :foo/bar/
+      .then (keys) -> assert.eq keys, [] :foo/bar/a.jpg :foo/bar/file.jpf~zz :foo/bar/file.jpg :foo/bar/file.jpg.bak :foo/bar/z.jpg
+
+    test "startAfter past the prefix still wins" ->
+      listKeys
+        prefix:     :foo/bar/file.jpg
+        startAfter: :foo/bar/file.jpg
+      .then (keys) -> assert.eq keys, [] :foo/bar/file.jpg.bak
+
   summarize: ->
     test :3-items ->
       S3P.summarize
